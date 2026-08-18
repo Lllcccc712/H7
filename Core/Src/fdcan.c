@@ -71,6 +71,11 @@ void MX_FDCAN2_Init(void)
   }
   /* USER CODE BEGIN FDCAN2_Init 2 */
 
+  FDCAN_FilterTypeDef FDCAN_FilterConfig;
+  /*----------------------------过滤器1--------------------------------*/
+
+  HAL_FDCAN_Start(&hfdcan2);
+  HAL_FDCAN_ActivateNotification(&hfdcan2, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0);
   /* USER CODE END FDCAN2_Init 2 */
 
 }
