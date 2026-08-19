@@ -1,5 +1,5 @@
 stm32h7\exti_irqhandler.o: ..\IRQ\Src\EXTI_IRQHandler.c
-stm32h7\exti_irqhandler.o: ..\IRQ\Inc\EXTI_IRQHandler.h
+stm32h7\exti_irqhandler.o: ../IRQ/Inc/EXTI_IRQHandler.h
 stm32h7\exti_irqhandler.o: ../Core/Inc/main.h
 stm32h7\exti_irqhandler.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
 stm32h7\exti_irqhandler.o: ../Core/Inc/stm32h7xx_hal_conf.h

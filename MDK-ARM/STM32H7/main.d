@@ -50,3 +50,6 @@ stm32h7\main.o: ../Core/Inc/fdcan.h
 stm32h7\main.o: ../Core/Inc/tim.h
 stm32h7\main.o: ../Core/Inc/usart.h
 stm32h7\main.o: ../Core/Inc/gpio.h
+stm32h7\main.o: ../Core/Inc/motor.h
+stm32h7\main.o: F:\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+stm32h7\main.o: ../Core/Inc/PID.h

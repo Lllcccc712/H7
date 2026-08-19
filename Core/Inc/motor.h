@@ -1,12 +1,13 @@
 #ifndef __MOTOR_H
 #define __MOTOR_H
 
-#include "stm32h7xx_hal_conf.h"
 #include "stm32h7xx_hal.h"
-#include "fdcan.h"
 #include <stdint.h>
 #include <stdbool.h>
+#include "stm32h7xx_hal_conf.h"
 #include "stm32h7xx_hal_fdcan.h"
+#include "fdcan.h"
+#include "PID.h"
 
 #define M2006_RATIO 36.0f
 #define M3508_RATIO 19.0f
@@ -28,6 +29,7 @@ typedef enum
     DJ_Current = 4,  /*电流/扭矩*/
 } DJmotor_mode_t;
 
+/* ========== 反馈值结构体 ========== */
 typedef struct
 {
     volatile int16_t current_raw;  // 直接设置电流
@@ -40,6 +42,7 @@ typedef struct
     volatile int8_t temperature_C; //
 } DJmotorVal;
 
+/* ========== 参数结构体 ========== */
 typedef struct
 {
     uint16_t PulsePerRound;   // 8191
@@ -85,36 +88,12 @@ typedef struct
     bool ZeroFlag;     // 寻零完成标志
 } DJmotorStatus;
 
-typedef struct
-{
-    float Kp;            // 比例系数
-    float Ki;            // 积分系数
-    float Kd;            // 微分系数
-
-    float SetVal;       // 目标值（设定值）
-    float CurVal;       // 当前值（反馈值）
-
-    float integral;      // 积分累加值（位置式用）
-    float prevError;     // 上一次误差（微分项/增量式用）
-    float output;        // 当前输出值（可选）
-} PIDType;
-
-typedef struct
-{
-    float posKp; // 位置环 Kp
-    float posKi; // 位置环 Ki
-    float posKd; // 位置环 Kd
-
-    float velKp; // 速度环 Kp
-    float velKi; // 速度环 Ki
-    float velKd; // 速度环 Kd
-} DJmotorPID;
-
+/* ========== 主电机结构体 ========== */
 typedef struct
 {
     uint8_t ID;
     volatile bool Begin;              // true运行MoDE：false失能
-    volatile DJmotor_mode_t MODE_Set;  // DJDisable即失能（发O电流
+    volatile DJmotor_mode_t MODE_Set;  // DJDisable即失能（发0电流
     volatile DJmotor_mode_t MODE_Cur; // 实际运行模式，任务层可读
 
     DJmotorParam param;
@@ -136,6 +115,19 @@ void DJmotor_Init(void);
 void DJmotor_Func(void);
 void DJmotor_Receive(FDCAN_RxHeaderTypeDef Rxheader, uint8_t *Rx_data);
 void DJmotor_PID_Relogd(DJMotorPointer motor, DJmotorPID pid_reload);
+void DJmotor_CurrentTransmit(DJMotorPointer motor);
+// void DJmotor_SwitchMode(DJMotorPointer motor);
+void DJmotor_SpeedMode(DJMotorPointer motor);
+ void DJmotor_PositionMode(DJMotorPointer motor);
+ void DJmotor_ZeroMode(DJMotorPointer motor);
+
+float GetSign(float x);
+ float Clamp(float value, float min, float max);
+float ClampPeak(float value, float limit);
+void EncodeS16Data(int16_t *value, uint8_t *buffer);
+void ChangeDataByte(uint8_t *a, uint8_t *b);
+FDCAN_HandleTypeDef* DJmotor_GetCanHandle(void);
+ void DJmotor_SetZero(DJMotorPointer motor);
 
 #endif
 #endif /*__MOTOR_H*/

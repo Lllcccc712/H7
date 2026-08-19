@@ -1,5 +1,55 @@
 #include "motor.h"
 #include "fdcan.h"
+#include "PID.h"
+DJMotor DJmotor[USE_DJNUM];
+static void DJmotor_SwitchMode(DJMotorPointer motor);
+
+/* ========== 工具函数实现 ========== */
+float GetSign(float x)
+{
+    if (x > 0.0f)
+        return 1.0f;
+    if (x < 0.0f)
+        return -1.0f;
+    return 0.0f;
+}
+
+float ClampPeak(float value, float limit)
+{
+    if (value > limit)
+        return limit;
+    if (value < -limit)
+        return -limit;
+    return value;
+}
+
+void EncodeS16Data(int16_t *value, uint8_t *buffer)
+{
+    buffer[0] = (uint8_t)((*value >> 8) & 0xFF);
+    buffer[1] = (uint8_t)(*value & 0xFF);
+}
+
+void ChangeDataByte(uint8_t *a, uint8_t *b)
+{
+    uint8_t temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+FDCAN_HandleTypeDef *DJmotor_GetCanHandle(void)
+{
+    extern FDCAN_HandleTypeDef hfdcan2;
+    return &hfdcan2;
+}
+
+float Clamp(float value, float min, float max)
+{
+    if (value < min)
+        return min;
+    if (value > max)
+        return max;
+    return value;
+}
 
 void DJmotor_Init(void)
 {
@@ -84,32 +134,28 @@ void DJmotor_Init(void)
     }
 }
 
-void DJmotor_AngleCalculate(DJMotorPointer motor)
+void DJmotor_AngleCalculate(DJMotorPointer motor)  // 把脉冲数(8191)换成角度
 {
     motor->valNow.PulseGap = (int16_t)(motor->valNow.PulseRead - motor->valPre.PulseRead);
-
     if (ABS(motor->valNow.PulseGap) > 4096)
     {
         motor->valNow.PulseGap = (int16_t)(motor->valNow.PulseGap - GetSign(motor->valNow.PulseGap) * (int32_t)motor->param.PulsePerRound);
     }
     motor->valNow.PulseTotal += motor->valNow.PulseGap;
     motor->valNow.angle_deg = (float)motor->valNow.PulseTotal * 360.0f / ((float)motor->param.PulsePerRound * motor->param.Gear_ratio * motor->param.Reduction_ratio);
-
     if (motor->Begin)
     {
         motor->argum.pulseLock = motor->valNow.PulseTotal;
     }
-
     if (motor->statusFlag.IsSetZero)
     {
         DJmotor_SetZero(motor);
         motor->statusFlag.IsSetZero = false;
     }
-
     motor->valPre = motor->valNow;
 }
 
-void DJmotor_Receive(FDCAN_RxHeaderTypeDef Rxheader, uint8_t *Rx_data)
+void DJmotor_Receive(FDCAN_RxHeaderTypeDef Rxheader, uint8_t *Rx_data)  // 把接收到的电流信息换成各个物理量并记录到电机数据中
 {
     if ((Rxheader.IdType != FDCAN_STANDARD_ID) ||
         (Rxheader.RxFrameType != FDCAN_DATA_FRAME) ||
@@ -133,7 +179,7 @@ void DJmotor_Receive(FDCAN_RxHeaderTypeDef Rxheader, uint8_t *Rx_data)
 
     if (motor->param.Reduction_ratio == M3508_RATIO)
     {
-        motor->valNow.temperature_C == (int8_t)Rx_data[6];
+        motor->valNow.temperature_C = (int8_t)Rx_data[6];
         motor->valNow.current_A = (float)motor->valNow.current_raw * 0.0012207f;
     }
     else
@@ -147,7 +193,7 @@ void DJmotor_Receive(FDCAN_RxHeaderTypeDef Rxheader, uint8_t *Rx_data)
     DJmotor_AngleCalculate(motor);
 }
 
-void DJmotor_CurrentTransmit(DJMotorPointer motor)
+void DJmotor_CurrentTransmit(DJMotorPointer motor)  //把新的电流指令发送给电调
 {
     static uint8_t tx_data[8] = {0};
     FDCAN_TxHeaderTypeDef tx_header = {0};
@@ -178,11 +224,11 @@ void DJmotor_CurrentTransmit(DJMotorPointer motor)
 
     if (motor->ID == 4U || motor->ID == 8U)
     {
-        HAL_FDCAN_AddMessageToIxFifoO(DJmotor_GetCanHandle(), &tx_header, tx_data);
+        HAL_FDCAN_AddMessageToTxFifoQ(DJmotor_GetCanHandle(), &tx_header, tx_data);
     }
 }
 
-void DJmotor_Func(void)
+void DJmotor_Func(void)// 进行数据具体的计算以及下一步操作
 {
     for (uint32_t i = 0; i < USE_DJNUM; i++)
     {
@@ -197,7 +243,6 @@ void DJmotor_Func(void)
                 DJmotor[i].valSet.current_raw = 0;
                 DJmotor_CurrentTransmit(&DJmotor[i]);
                 continue;
-                break;
             case DJ_RPM:
                 DJmotor_SpeedMode(&DJmotor[i]);
                 break;
@@ -216,8 +261,10 @@ void DJmotor_Func(void)
             }
         }
         else
+        {
             /*Begin=false（未初始化/寻零完成）：强制0电流，防止残留累加电流持续输出*/
             DJmotor[i].valSet.current_raw = 0;
+        }
         DJmotor_CurrentTransmit(&DJmotor[i]);
     }
 }
@@ -245,12 +292,10 @@ void DJmotor_SpeedMode(DJMotorPointer motor)
                            motor->param.Reduction_ratio;
     motor->velPID.CurVal = (float)motor->valNow.speed_rpm * motor->param.Gear_ratio *
                            motor->param.Reduction_ratio;
-
     if (motor->limit.RPMLimitFlag)
     {
         motor->velPID.SetVal = ClampPeak(motor->velPID.SetVal, motor->limit.SpeedRPMLimit);
     }
-
     motor->valSet.current_raw += PID_Caculate(&motor->velPID);
     motor->valSet.current_raw = (int16_t)ClampPeak(motor->valSet.current_raw, motor->param.CurrentLimit_raw);
 }
@@ -271,17 +316,13 @@ void DJmotor_PositionMode(DJMotorPointer motor)
                                             motor->param.Gear_ratio * motor->param.Reduction_ratio / 360.0f);
         motor->posPID.SetVal = Clamp(motor->valSet.PulseTotal, min_pulse, max_pulse);
     }
-
     motor->posPID.CurVal = (float)motor->valNow.PulseTotal;
-
     motor->velPID.SetVal = PID_Caculate(&motor->posPID);
     motor->velPID.CurVal = (float)motor->valNow.speed_rpm * motor->param.Gear_ratio * motor->param.Reduction_ratio;
-
     if (motor->limit.PosRPMFlag)
     {
         motor->velPID.SetVal = ClampPeak(motor->velPID.SetVal, motor->limit.PosRPMLimit);
     }
-
     motor->valSet.current_raw += PID_Caculate(&motor->velPID);
     motor->valSet.current_raw = (int16_t)ClampPeak(motor->valSet.current_raw, motor->param.CurrentLimit_raw);
 }
@@ -292,7 +333,6 @@ void DJmotor_ZeroMode(DJMotorPointer motor)
     motor->velPID.CurVal = (float)motor->valNow.speed_rpm;
     motor->valSet.current_raw += PID_Caculate(&motor->velPID);
     motor->valSet.current_raw = (int16_t)ClampPeak(motor->valSet.current_raw, motor->limit.ZeroCurrentLimit_raw);
-
     if (ABS(motor->valNow.PulseGap) < Zero_Distance)
     {
         if (motor->argum.zeroCnt++ > 100U)
@@ -306,4 +346,13 @@ void DJmotor_ZeroMode(DJMotorPointer motor)
             DJmotor_SetZero(motor);
         }
     }
+}
+
+void DJmotor_SetZero(DJMotorPointer motor)
+{
+    motor->valNow.PulseTotal = 0;
+    motor->valNow.angle_deg = 0.0f;
+    motor->valPre.PulseRead = 0;
+    motor->valSet.angle_deg = 0.0f;
+    motor->valSet.PulseTotal = 0;
 }

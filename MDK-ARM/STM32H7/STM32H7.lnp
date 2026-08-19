@@ -1,5 +1,7 @@
 --cpu Cortex-M7.fp.dp
 "stm32h7\startup_stm32h723xx.o"
+"stm32h7\pid.o"
+"stm32h7\motor.o"
 "stm32h7\main.o"
 "stm32h7\gpio.o"
 "stm32h7\freertos.o"
@@ -30,7 +32,7 @@
 "stm32h7\stm32h7xx_hal_exti.o"
 "stm32h7\stm32h7xx_hal_uart.o"
 "stm32h7\stm32h7xx_hal_uart_ex.o"
-"stm32h7\system_stm32h7xx.o"
+"stm32h7\system_stm32h7xx_1.o"
 "stm32h7\mpu_wrappers_v2.o"
 "stm32h7\croutine.o"
 "stm32h7\event_groups.o"

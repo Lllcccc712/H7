@@ -1,6 +1,6 @@
 stm32h7\fdcan_irqhandler.o: ..\IRQ\Src\FDCAN_IRQHandler.c
-stm32h7\fdcan_irqhandler.o: ..\IRQ\Inc\FDCAN_IRQHandler.h
-stm32h7\fdcan_irqhandler.o: ..\IRQ\Inc\EXTI_IRQHandler.h
+stm32h7\fdcan_irqhandler.o: ../IRQ/Inc/FDCAN_IRQHandler.h
+stm32h7\fdcan_irqhandler.o: ../IRQ/Inc/EXTI_IRQHandler.h
 stm32h7\fdcan_irqhandler.o: ../Core/Inc/main.h
 stm32h7\fdcan_irqhandler.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
 stm32h7\fdcan_irqhandler.o: ../Core/Inc/stm32h7xx_hal_conf.h
@@ -41,3 +41,6 @@ stm32h7\fdcan_irqhandler.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_ti
 stm32h7\fdcan_irqhandler.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart.h
 stm32h7\fdcan_irqhandler.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart_ex.h
 stm32h7\fdcan_irqhandler.o: ../Core/Inc/fdcan.h
+stm32h7\fdcan_irqhandler.o: ../Core/Inc/motor.h
+stm32h7\fdcan_irqhandler.o: F:\Keil\ARM\ARMCC\Bin\..\include\stdbool.h
+stm32h7\fdcan_irqhandler.o: ../Core/Inc/PID.h
