@@ -20,7 +20,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0Inde
 {
     FDCAN_RxHeaderTypeDef RxHeader;
     uint8_t RxData[8];
-
+ 
     if (hfdcan->Instance == FDCAN2)
     {
         if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, RxData) == HAL_OK)

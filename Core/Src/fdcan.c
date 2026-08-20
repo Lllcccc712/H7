@@ -70,6 +70,17 @@ void MX_FDCAN2_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN FDCAN2_Init 2 */
+	
+FDCAN_FilterTypeDef sFilterConfig;
+
+sFilterConfig.IdType = FDCAN_STANDARD_ID;       // 只处理标准帧（11位ID）
+sFilterConfig.FilterIndex = 0;                  // 使用滤波器组0
+sFilterConfig.FilterType = FDCAN_FILTER_MASK;   // 掩码模式
+sFilterConfig.FilterConfig = FDCAN_FILTER_TO_RXFIFO0; // 匹配的数据存入FIFO0
+sFilterConfig.FilterID1 = 0x000;                
+sFilterConfig.FilterID2 = 0x7FF;                
+HAL_FDCAN_ConfigFilter(&hfdcan2, &sFilterConfig);
+	
   HAL_FDCAN_Start(&hfdcan2);
   HAL_FDCAN_ActivateNotification(&hfdcan2, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0);
   /* USER CODE END FDCAN2_Init 2 */

@@ -269,7 +269,7 @@ void DJmotor_Func(void)// 进行数据具体的计算以及下一步操作
     }
 }
 
-static void DJmotor_SwitchMode(DJMotorPointer motor)
+static void DJmotor_SwitchMode(DJMotorPointer motor)  // 判断是否切换模式，切换就清零
 {
     if (motor->MODE_Set != motor->MODE_Cur)
     {
@@ -286,7 +286,7 @@ static void DJmotor_SwitchMode(DJMotorPointer motor)
     }
 }
 
-void DJmotor_SpeedMode(DJMotorPointer motor)
+void DJmotor_SpeedMode(DJMotorPointer motor) // 不同模式下对数据的计算
 {
     motor->velPID.SetVal = (float)motor->valSet.speed_rpm * motor->param.Gear_ratio *
                            motor->param.Reduction_ratio;
@@ -300,7 +300,7 @@ void DJmotor_SpeedMode(DJMotorPointer motor)
     motor->valSet.current_raw = (int16_t)ClampPeak(motor->valSet.current_raw, motor->param.CurrentLimit_raw);
 }
 
-void DJmotor_PositionMode(DJMotorPointer motor)
+void DJmotor_PositionMode(DJMotorPointer motor)  
 {
     motor->valSet.PulseTotal = (int32_t)(motor->valSet.angle_deg * motor->param.Gear_ratio *
                                          motor->param.Reduction_ratio *
