@@ -352,7 +352,7 @@ void DJmotor_SetZero(DJMotorPointer motor)
 {
     motor->valNow.PulseTotal = 0;
     motor->valNow.angle_deg = 0.0f;
-    motor->valPre.PulseRead = 0;
+    motor->valPre.PulseRead = motor->valNow.PulseRead;
     motor->valSet.angle_deg = 0.0f;
     motor->valSet.PulseTotal = 0;
 }
